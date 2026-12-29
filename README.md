@@ -5,7 +5,7 @@ her penthouse party. At 12:05 she was found dead below the balcony.
 
 You have her phone. Work out who did it, and prove it.
 
-**Play it here:** https://YOUR-USERNAME.github.io/last-post/
+**Play it here:** https://k0hakura.github.io/last-post/
 
 - Takes about 20 minutes
 - Best on a phone, with the sound on
