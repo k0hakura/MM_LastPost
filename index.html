@@ -127,7 +127,7 @@ body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 #bar{align-items:center;padding:12px 26px 6px;font-size:16px;min-height:44px;transition:none}
 #bar .r{display:flex;gap:6px;align-items:center}#bar svg{height:13px;width:auto;display:block}
 #tmr{font-size:13px;padding:3px 11px;border-radius:20px;background:rgba(125,132,150,.24)}#tmr:empty{visibility:hidden}
-#hb{height:26px;flex:none;width:100%;display:grid;place-items:center;background:var(--group)}
+#hb{height:36px;touch-action:none;-webkit-user-select:none;user-select:none;position:relative;z-index:3;flex:none;width:100%;display:grid;place-items:center;background:var(--group)}
 #hb:before{content:"";width:136px;height:5px;border-radius:3px;background:var(--ink)}
 #hb.dark{background:#000}#hb.dark:before,#hb.wal:before{background:#fff}#hb.wal{background:#d9704a}
 .head,.big,.prof,.post{flex:none}
@@ -203,6 +203,7 @@ body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 .lb{width:100%;max-width:290px;background:#22142b;padding:12px 14px;box-shadow:0 0 0 4px #7a78cf}.lb p{color:#ff8fa3;margin-bottom:6px!important}.lb div{display:flex;justify-content:space-between;padding:4px 0}.lb .u{color:#ffd23f}.sm{font-size:9px}
 .cl .t b{font-weight:600}.cl.ms .t b{color:var(--hot)}.ini{display:grid;place-items:center;background:var(--theirs);font-weight:600;font-size:20px}
 .opn{display:block;margin-top:10px;padding-top:9px;border-top:.5px solid var(--line)}
+#phone.drag #view{background:var(--group);overflow:hidden;transform-origin:50% 70%;box-shadow:0 18px 50px rgba(0,0,0,.45)}#phone.drag #bar{background:none!important;color:#fff!important}#phone.drag #hb{background:none!important}#phone.drag #hb:before{background:#fff}
 /* ---------- Glimpse ---------- */
 .vid{position:relative;margin:0!important;background:#000}.vid video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
 .vid button{position:absolute;inset:0;width:100%;display:grid;place-items:center}.vid button i{width:74px;height:74px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}.vid button i:before,.pl:before{content:"";border-style:solid;border-width:15px 0 15px 25px;border-color:transparent transparent transparent #fff;margin-left:6px}.vid button.on i{opacity:0}
@@ -512,7 +513,8 @@ function charge(){const good=["deleted","toast"].filter(k=>A.ev.includes(k)).len
  if(A.who=="tess"&&A.why=="sale"&&need){S.done=1;S.end=Date.now();return go("win")}
  S.wrong++;const o={dev:["Dev walks free.","Anger isn’t proof, and he has an alibi. Look again at how things stood between them."],priya:["Priya laughs at you.","You read the comments, but did you read the texts?"],jonah:["Jonah calls his lawyer.","He’s hiding something, but it isn’t murder. You can’t put him on that balcony."]}[A.who];
  if(o)return go("wrong",{h:o[0],b:o[1]});
- go("wrong",{h:"Tess’s lawyer smiles.",b:A.why!="sale"?"The jury doesn’t believe that motive.":`Your motive holds. Of your 3 pieces of evidence, ${good} held up in court.`})}
+ const found=has("deleted")&&has("toast")&&(has("selfie")||has("fall")),m=A.why!="sale"?"The jury doesn’t believe that motive. ":"";
+ go("wrong",{h:found?"Tess’s lawyer smiles.":"Key evidence is missing.",b:need?m:m+(found?`You’ve found everything you need, but picked the wrong three. ${good} of your 3 pieces held up in court.`:"You can’t prove it yet. Something important is still hidden on Lo’s phone. Keep looking.")})}
 /* ---------- input ---------- */
 function key(k){if(k=="⌫")S.code=S.code.slice(0,-1);else if(S.code.length<4)S.code+=k;V.err=0;draw(1);if(S.code.length==4){const c=S.code;setTimeout(()=>{S.code="";if(V.n=="pass"&&c=="1017"){go("home");tess("hi",90000)}else if(V.n=="secret"&&c=="0142"){add("plan");draw();tess("note",9000)}else{V.err=1;if(V.n=="pass")S.tl=(S.tl||0)+1;draw(1);const d=$(".dots");if(d)d.classList.add("shake")}},220)}}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||b.id=="ban")return;const d=b.dataset;
@@ -534,6 +536,17 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  case"copy":{const t=$("#res");t.focus();t.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>tip("Copied"),()=>tip("Select the text to copy it"));else tip(ok?"Copied":"Select the text to copy it");return}
  case"again":S=fresh();S.sent=[];S.got=[];A={who:"",why:"",ev:[]};return go("intro")}
 });
+/* swipe the bottom bar up to leave an app; a tap still works */
+(()=>{const hb=$("#hb"),v=$("#view"),ph=$("#phone");let y0=null,t0=0,dy=0,moved=false,busy=false;
+ const clear=()=>{v.removeAttribute("style");ph.classList.remove("drag")};
+ const back=()=>{v.style.transition="transform .2s,border-radius .2s";v.style.transform="none";v.style.borderRadius="0";busy=true;setTimeout(()=>{clear();ph.classList.remove("shell");busy=false},210)};
+ const out=()=>{v.style.transition="transform .2s ease-in,opacity .2s ease-in";v.style.transform="translateY(-34%) scale(.12)";v.style.opacity="0";busy=true;setTimeout(()=>{clear();busy=false;go("home")},200)};
+ hb.addEventListener("pointerdown",e=>{if(hb.disabled||busy)return;y0=e.clientY;t0=performance.now();dy=0;moved=false;try{hb.setPointerCapture(e.pointerId)}catch(x){}});
+ hb.addEventListener("pointermove",e=>{if(y0==null)return;dy=Math.max(0,y0-e.clientY);if(!moved){if(dy<7)return;moved=true;v.classList.remove("open");v.removeAttribute("style");ph.classList.add("shell","drag")}
+  const k=Math.min(1,dy/(v.clientHeight*.62));v.style.transform=`translateY(${-dy*.42}px) scale(${1-.5*k})`;v.style.borderRadius=Math.min(38,dy*.5)+"px"});
+ const end=e=>{if(y0==null)return;y0=null;if(!moved)return;const fast=dy/Math.max(1,performance.now()-t0)>.45;dy>80||fast&&dy>26||e.type=="pointercancel"&&dy>40?out():back()};
+ hb.addEventListener("pointerup",end);hb.addEventListener("pointercancel",end);
+ hb.addEventListener("click",e=>{if(moved||busy){moved=false;e.stopPropagation()}})})();
 function restore(){if($("#pw").value.trim().toLowerCase().replace(/\s/g,"")=="peach"){add("deleted");V.err=0;draw();tess("del",6000)}else{V.err=1;draw()}}
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="pw")return restore();if((V.n=="pass"||V.n=="secret"&&!has("plan"))&&/^[0-9]$/.test(e.key))key(e.key);if((V.n=="pass"||V.n=="secret")&&e.key=="Backspace")key("⌫")});
 setInterval(()=>{$("#tmr").textContent=S.start?fmt(secs()):""},500);
