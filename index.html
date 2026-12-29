@@ -204,6 +204,7 @@ body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 .cl .t b{font-weight:600}.cl.ms .t b{color:var(--hot)}.ini{display:grid;place-items:center;background:var(--theirs);font-weight:600;font-size:20px}
 .opn{display:block;margin-top:10px;padding-top:9px;border-top:.5px solid var(--line)}
 #phone.drag #view{background:var(--group);overflow:hidden;transform-origin:50% 70%;box-shadow:0 18px 50px rgba(0,0,0,.45)}#phone.drag #bar{background:none!important;color:#fff!important}#phone.drag #hb{background:none!important}#phone.drag #hb:before{background:#fff}
+.choices small{color:var(--soft);text-align:center}
 /* ---------- Glimpse ---------- */
 .vid{position:relative;margin:0!important;background:#000}.vid video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
 .vid button{position:absolute;inset:0;width:100%;display:grid;place-items:center}.vid button i{width:74px;height:74px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}.vid button i:before,.pl:before{content:"";border-style:solid;border-width:15px 0 15px 25px;border-color:transparent transparent transparent #fff;margin-left:6px}.vid button.on i{opacity:0}
@@ -347,7 +348,7 @@ const CLIPS=[
 const EV={dev:["Dev’s angry texts","Messages"],priya:["Priya’s feud","Messages"],jonah:["Jonah’s missing 18k","Messages"],selfie:["The 11:52 pm selfie","Glimpse"],toast:["The 11:34 pm toast photo","Priya’s story"],fall:["The watch’s fall alert","Pulse"],plan:["The midnight plan","Notes"],memo:["Lo’s unfinished memo","Voice"],deleted:["The deleted text","Messages"]};
 const WHY={money:"To hide stolen money",love:"Jealousy after a breakup",fame:"To get rid of a rival",sale:"Lo sold the brand without telling them"};
 /* ---------- state ---------- */
-const fresh=()=>({v:"intro",ev:[],seen:[],start:0,pen:0,wrong:0,hints:0,code:"",live:[],asked:[],sent:[],flip:0,done:0,end:0});
+const fresh=()=>({v:"intro",ev:[],seen:[],start:0,pen:0,wrong:0,hints:0,code:"",lv:{},un:{},got:[],due:{},asked:[],flip:0,done:0,end:0});
 let S=fresh(),canSave=true;
 try{const r=localStorage.getItem("lastpost2");if(r)S=Object.assign(fresh(),JSON.parse(r))}catch(e){canSave=false}
 const save=()=>{if(canSave)try{localStorage.setItem("lastpost2",JSON.stringify(S))}catch(e){}};
@@ -356,24 +357,37 @@ const has=k=>S.ev.includes(k),seen=k=>S.seen.includes(k),mark=k=>{if(!seen(k))S.
 const secs=()=>S.start?Math.floor(((S.end||Date.now())-S.start)/1000)+S.pen:0;
 const fmt=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 let tipT;function tip(t){const e=$("#tip");e.textContent=t;e.classList.add("on");clearTimeout(tipT);tipT=setTimeout(()=>e.classList.remove("on"),1900)}
-function add(k){if(k&&!has(k)){S.ev.push(k);setTimeout(()=>tip("Added to your case"),350);save()}}
-/* ---------- live texts from Tess ---------- */
-S.got=S.got||[];
+function add(k){if(k&&!has(k)){S.ev.push(k);if(k=="jonah"&&S.got.includes("j1"))live("j2",12000);setTimeout(()=>tip("Added to your case"),350);save()}}
+/* ---------- live texts to the detective ---------- */
+if(S.live){if(S.live.length){S.lv={tess:S.live};S.got=["hi"];S.asked=(S.asked||[]).length?["a"]:[]}delete S.live;delete S.sent;delete S.unread;if(S.v=="home")S.due={j1:Date.now()+60000}}
 const LIVE={
- hi:["Hi, this is Tess, Lo’s assistant. Are you the detective who has her phone?"],
- note:["Did you get into her notes? Some of that is private.","If you need passwords, just ask me."],
- del:["Why are you restoring old messages?","You should stop digging. Please."]
+ hi:{w:"tess",m:["Hi, this is Tess, Lo’s assistant. Are you the detective who has her phone?","Let me know if I can help."]},
+ j1:{w:"jonah",m:["This is Jonah Reyes, Lo’s manager. I hear you have her phone.","There’s confidential business on there. I want it back today."]},
+ j2:{w:"jonah",m:["You’ve been reading my messages with her.","That money thing isn’t what it looks like. Talk to me before you do anything."]}
 };
-let banT;
-function tess(k,ms){if(S.sent.includes(k)||S.done)return;S.sent.push(k);save();setTimeout(()=>{if(S.done||!S.sent.includes(k)||(S.got=S.got||[]).includes(k))return;if(k!="hi"&&!S.got.includes("hi")){S.got.push("hi");if(!S.sent.includes("hi"))S.sent.push("hi");LIVE.hi.forEach(x=>S.live.push(["t",x]))}S.got.push(k);LIVE[k].forEach(x=>S.live.push(["t",x]));S.unread=1;save();
- if(V.n=="thread"&&V.k=="tess"){S.unread=0;draw(1)}else{const b=$("#ban");b.innerHTML=ava("tess")+`<span><b>Tess</b><span>${LIVE[k][0]}</span></span>`;b.classList.add("on");clearTimeout(banT);banT=setTimeout(()=>b.classList.remove("on"),7000);if(V.n=="home")draw()}},ms)}
-$("#ban").onclick=()=>{$("#ban").classList.remove("on");go("thread",{k:"tess",from:"messages"})};
+/* g: only one question of a group can ever be sent */
 const ASK=[
- {id:"a",q:"Yes. What happened last night?",ok:()=>S.sent.includes("hi"),r:["She posted at 11:52, so she was fine then. At 12:05 someone screamed.","I was in the living room from 11:45 on. Everyone saw me."]},
- {id:"b",q:"Where were you at 11:34?",ok:()=>has("fall")||has("toast"),r:["Taking the toast photo! That’s why I’m not in it.","Why 11:34? She posted at 11:52."]},
- {id:"c",q:"Did you know about the ladder?",ok:()=>has("plan"),r:["…Okay, yes. Jonah and I both knew.","But he was supposed to check it. Not me."]},
- {id:"d",q:"What did you delete at 11:26?",ok:()=>has("deleted"),r:["That was about the cake.","I have to go."]}
+ {id:"a",w:"tess",g:"t",q:"Yes. What happened last night?",r:["She posted at 11:52, so everyone thought she was fine. Then around 12:05 someone screamed.","I keep thinking I should have gone looking for her sooner."]},
+ {id:"b",w:"tess",g:"t",q:"Yes. Where were you when it happened?",r:["In the living room with everyone else. I took the photo when they did the toast, and then we were all waiting for midnight.","I wish I could be more help."]},
+ {id:"c",w:"jonah",g:"j",q:"It’s evidence now. You’ll get it back later.",r:["Evidence of what? She fell.","Stay out of the business files. They have nothing to do with this."]},
+ {id:"d",w:"jonah",g:"j",q:"What kind of business?",r:["Contracts. Payments. Boring things.","Nothing you need to read."]},
+ {id:"e",w:"jonah",after:"j",ok:()=>has("jonah"),q:"Where did the other $18,000 go?",r:["Agency fees.","Fine. I borrowed it. I was going to pay her back before Sunday.","That makes me a bad manager. It doesn’t make me a murderer."]},
+ {id:"f",w:"jonah",after:"j",ok:()=>has("fall"),q:"Where were you at 11:34?",r:["Doing that stupid toast, smiling next to her ex.","There’s a photo. Look it up."]},
+ {id:"g",w:"jonah",after:"j",ok:()=>has("plan"),q:"Did you know about the ladder?",r:["I signed off on it. The sponsors loved the idea.","I told her to get it checked. I never went near that balcony."]}
 ];
+const sentIn=g=>ASK.some(a=>a.g==g&&S.asked.includes(a.id));
+const choices=w=>(S.lv[w]||[]).length?ASK.filter(a=>a.w==w&&!S.asked.includes(a.id)&&!(a.g&&sentIn(a.g))&&!(a.after&&!sentIn(a.after))&&(!a.ok||a.ok())):[];
+const say=(w,who,x)=>{(S.lv[w]=S.lv[w]||[]).push([who,x])};
+let banT,banK="tess";const tm={};
+function live(k,ms){if(S.done||S.got.includes(k))return;const at=Date.now()+ms;if(S.due[k]&&S.due[k]<=at)return;S.due[k]=at;save();arm(k)}
+function arm(k){clearTimeout(tm[k]);tm[k]=setTimeout(()=>arrive(k),Math.max(0,S.due[k]-Date.now()))}
+function arrive(k){if(S.done||!S.due[k]||S.got.includes(k))return;const L=LIVE[k],w=L.w,b=$("#ban");
+ if(b.classList.contains("on")){S.due[k]=Date.now()+8000;return arm(k)}
+ S.got.push(k);L.m.forEach(x=>say(w,"t",x));S.un[w]=1;save();
+ if(k=="j1"&&has("jonah"))live("j2",40000);
+ if(V.n=="thread"&&V.k==w)return draw(1);
+ banK=w;b.innerHTML=ava(w)+`<span><b>${w=="tess"?"Tess":"Jonah"}</b><span>${L.m[0]}</span></span>`;b.classList.add("on");clearTimeout(banT);banT=setTimeout(()=>b.classList.remove("on"),7000);if(V.n=="home")draw()}
+$("#ban").onclick=()=>{$("#ban").classList.remove("on");go("thread",{k:banK,from:"messages"})};
 /* ---------- views ---------- */
 const NAV={photos:"Photos",messages:"Messages",notes:"Notes",gprofile:"Profile",gmenu:"Settings",case:"Your case",glimpse:"Glimpse"};
 const head=(t,b,av)=>b=="home"?`<div class="head"><button class="back" data-go="home"><i></i>Home</button></div><h2 class="big">${t}</h2>`:`<div class="head sub"><button class="back" data-go="${b}"><i></i>${NAV[b]||"Back"}</button><h2 class="${av?"who":""}">${av?ava(av):""}${t}</h2></div>`;
@@ -391,7 +405,7 @@ notes:["Notes","linear-gradient(180deg,#ffc83d 0 26%,#fff 26%)",'<path d="M9 16h
 pulse:["Pulse","linear-gradient(160deg,#2a2d36,#0b0c10)",'<path d="M3 19h8l4-11 6 20 4-9h8" stroke="#ff6d8a"/>'],
 case:["Your case","linear-gradient(160deg,#5b6172,#1d2029)",'<circle cx="15" cy="15" r="8"/><path d="M21 21l9 9" stroke-width="4"/>']};
 const glyph=k=>`<svg viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ic[k][2]}</svg>`;
-const app=k=>`<button class="app" data-go="${k}" aria-label="${ic[k][0]}"><span style="background:${ic[k][1]}">${glyph(k)}</span>${ic[k][0]}${k=="messages"&&S.unread?"<em>1</em>":""}</button>`;
+const app=k=>`<button class="app" data-go="${k}" aria-label="${ic[k][0]}"><span style="background:${ic[k][1]}">${glyph(k)}</span>${ic[k][0]}${k=="messages"&&Object.values(S.un).some(Boolean)?`<em>${Object.values(S.un).filter(Boolean).length}</em>`:""}</button>`;
 const ntf=(k,t,x,w)=>`<div class="ntf"><span class="mini" style="background:${ic[k][1]}">${glyph(k)}</span><span><b>${t}</b>${x}</span><small>${w}</small></div>`;
 const CAL=[["Friday, October 16",[["Solenne: where’s my money","1:00 pm"]]],["Saturday, October 17",[["Ivy’s gotcha day 🐾","All day"],["Party","9:00 pm"],["✨","12:00 am"]]],["Sunday, October 18",[["Lawyer, about J","2:00 pm"]]],["Monday, October 19",[["Coffee with T. Tell her everything","10:00 am"],["Announcement","6:00 pm"]]]];
 const MAIL=[["Studio","New sign-in to your account","Sat, 11:49 pm","Someone signed in to Studio on a tablet. If this was you or your team, you don’t need to do anything."],["Northlight Media","Signed and complete","Sat, 4:02 pm","All parties have signed. The transfer takes effect on Monday, October 19. Congratulations, Lo.","Shared inbox. Opened by Tess, Sat, 5:06 pm"],["Solenne Finance","Payment sent","Fri, 11:20 am","As requested, here is the record of our payment on September 28: $40,000 to your management."],["Paws & Claws Vet","Ivy is due for a checkup","Thu, 9:00 am","It’s time for Ivy’s yearly visit. Reply to book."]];
@@ -446,10 +460,10 @@ pass:()=>`<div class="pc"><h2>Enter passcode</h2>${dots()}<div class="msg" role=
 home:()=>`<div class="home wall"><div class="wid"><button class="wcal" data-go="calendar" aria-label="Open Calendar"><b>Sunday</b><strong>18</strong><span>Lawyer, about J<br>2:00 pm</span></button><button class="wpic" data-go="photos" aria-label="Open Photos">${ART.tag()}</button></div><div class="apps">${["game","mail","notes","pulse"].map(app).join("")}</div><button class="wcase" data-go="case"><b>Your case</b><span>${S.ev.length<3?"Look through Lo’s apps. Important finds are saved here.":S.ev.length<7?"Not everything you find will matter.":"Ready to accuse someone?"}</span><strong>${S.ev.length}/9</strong></button><div class="dock">${["phone","messages","glimpse","voice"].map(app).join("")}</div></div>`,
 calendar:()=>head("Calendar","home")+`<div class="cards">${CAL.map(d=>`<div class="dayh">${d[0]}</div>`+d[1].map(e=>`<div class="card ev"><div><b>${e[0]}</b><br><small>${e[1]}</small></div></div>`).join("")).join("")}</div>`,
 mail:()=>head("Inbox","home")+`<div class="cards">${MAIL.map(m=>`<div class="card"><small style="float:right">${m[2]}</small><h3>${m[0]}</h3><p><b>${m[1]}</b></p><p>${m[3]}</p>${m[4]?`<small class="opn">${m[4]}</small>`:""}</div>`).join("")}</div>`,
-messages:()=>head("Messages","home")+Object.entries(T).map(([k,t])=>{const l=t.m[t.m.length-1];return`<button class="row" data-go="thread" data-k="${k}">${ava(k)}<span class="t"><b>${t.n}</b><time>${k=="tess"&&S.live.length?"Now":l[2].includes("12:")&&l[2].includes("am")?"Sun":"Sat"}</time><small>${k=="tess"&&S.live.length?S.live[S.live.length-1][1]:l[1]}</small></span>${k=="tess"&&S.unread?'<i class="new"></i>':""}</button>`}).join("")+`<button class="row" data-go="deleted">${ava("del")}<span class="t"><b>Recently deleted</b><small>1 message</small></span></button>`,
-thread:()=>{const k=V.k,t=T[k];if(k=="tess")S.unread=0;let h=head(t.n,"messages",k)+`<div class="chat">`+t.m.map(m=>m[0]=="d"?`<div class="day">${m[1]}</div>`:m[0]=="p"?`<button class="b pic" data-go="gstory" data-k="tess" data-from="messages">${ART[m[1]]()}<time>${m[2]}</time></button>`:`<div class="b ${m[0]=="m"?"me":m[0]=="x"?"del":""}">${m[1]}<time>${m[2]}</time></div>`).join("");
- if(k=="tess"&&S.live.length)h+=`<div class="day">Today, messages to you</div>`+S.live.map(m=>`<div class="b ${m[0]=="m"?"me":""}">${m[1]}</div>`).join("");
- h+="</div>";if(k=="tess"){const c=ASK.filter(a=>a.ok()&&S.live.length&&!S.asked.includes(a.id));if(c.length&&!V.wait)h+=`<div class="choices">${c.map(a=>`<button data-ask="${a.id}">${a.q}</button>`).join("")}</div>`}if(!/choices/.test(h))h+=`<div class="ro">You’re reading Lo’s phone, so you can’t reply here</div>`;add(t.e);return h},
+messages:()=>head("Messages","home")+Object.entries(T).map(([k,t])=>{const l=t.m[t.m.length-1];return`<button class="row" data-go="thread" data-k="${k}">${ava(k)}<span class="t"><b>${t.n}</b><time>${(S.lv[k]||[]).length?"Now":l[2].includes("12:")&&l[2].includes("am")?"Sun":"Sat"}</time><small>${(S.lv[k]||[]).length?S.lv[k][S.lv[k].length-1][1]:l[1]}</small></span>${S.un[k]?'<i class="new"></i>':""}</button>`}).join("")+`<button class="row" data-go="deleted">${ava("del")}<span class="t"><b>Recently deleted</b><small>1 message</small></span></button>`,
+thread:()=>{const k=V.k,t=T[k],lv=S.lv[k]||[];if(S.un[k])V.b=1;S.un[k]=0;let h=head(t.n,"messages",k)+`<div class="chat">`+t.m.map(m=>m[0]=="d"?`<div class="day">${m[1]}</div>`:m[0]=="p"?`<button class="b pic" data-go="gstory" data-k="tess" data-from="messages">${ART[m[1]]()}<time>${m[2]}</time></button>`:`<div class="b ${m[0]=="m"?"me":m[0]=="x"?"del":""}">${m[1]}<time>${m[2]}</time></div>`).join("");
+ if(lv.length)h+=`<div class="day">Today, messages to you</div>`+lv.map(m=>`<div class="b ${m[0]=="m"?"me":""}">${m[1]}</div>`).join("");
+ h+="</div>";const c=choices(k);if(c.length&&!V.wait)h+=`<div class="choices">${c[0].g?"<small>Choose one reply</small>":""}${c.map(a=>`<button data-ask="${a.id}">${a.q}</button>`).join("")}</div>`;if(!/choices/.test(h))h+=`<div class="ro">${lv.length?(V.wait?(k=="tess"?"Tess":"Jonah")+" is typing…":"No replies to send right now"):"You’re reading Lo’s phone, so you can’t reply here"}</div>`;add(t.e);return h},
 deleted:()=>head("Recently deleted","messages")+`<div class="pad">${has("deleted")?`<p>Restored from backup:</p><div class="chat" style="padding:0"><div class="b">Quick practice run before midnight? Ladder’s ready. I’m on the balcony, come alone.<time>Tess, Sat 11:26 pm</time></div></div>`:`<p>1 message was deleted on Saturday at 11:26 pm. Enter the backup password to restore it.</p><input class="field" id="pw" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Backup password" placeholder="Backup password"><button class="btn" data-act="restore">Restore message</button><p class="msg" role="status">${V.err?"That password didn’t work.":""}</p>`}</div>`,
 photo:()=>{const p=PHOTOS[V.k];add(p.e);const[f,fk]=(V.from||"glimpse").split(":");return`<div class="viewer"><div class="head" style="background:#000;border-color:#26282f"><button class="back" style="color:#fff" data-go="${f}" ${fk?`data-k="${fk}"`:""}><i></i>Back</button><h2>${f=="photos"?TAKEN[V.k].split(", ")[1]:p.t}</h2></div><div class="stage ${V.z?"z":""} ${V.f?"f":""}"><div style="${V.z?`width:${(p.z||2.6)*100}%`:""}">${ART[V.k]()}</div></div><div class="tools"><button data-act="zoom" aria-pressed="${!!V.z}">Zoom</button><button data-act="flip" aria-pressed="${!!V.f}">Flip</button></div><div class="meta">${(f=="photos"?[TAKEN[V.k]]:p.m).map(x=>`<p>${x}</p>`).join("")}</div></div>`},
 glimpse:()=>`<div class="head"><button class="back" data-go="home"><i></i>Home</button></div><h2 class="big">Glimpse</h2><div class="tray">${ring("life","You",0)}${ring("priya","priya.raw",0)}</div>${["selfie","fraud","two","devq","heal","jcar","sweater","blooper","ad","balcony","trip","tag","outfit"].filter(k=>POSTS[k].x||IMG[k]).map(k=>post(k)).join("")}<p class="end">You’re all caught up</p>${tabs(0)}`,
@@ -482,7 +496,7 @@ function remind(){const e=$("#rem");clearTimeout(remT);e.classList.remove("on");
  e.innerHTML=`<span class="mini" style="background:${ic.glimpse[1]}">${glyph("glimpse")}</span><span><b>Glimpse</b><span>Reminder: your post “my last post” goes live tomorrow at 6:00 pm. Tap to review.</span></span><small>now</small>`;e.hidden=false;
  remT=setTimeout(()=>{if(V.n!="win")return;e.classList.add("on");try{navigator.vibrate&&navigator.vibrate([120,70,120])}catch(x){}},6500)}
 function draw(keep){const v=$("#view"),y=v.scrollTop;v.innerHTML=views[V.n]();if(V.n=="game")gboot();const w=["intro","lock","pass","home"].includes(V.n),dk=V.n=="photo"||V.n=="gstory",hb=$("#hb");$("#phone").classList.toggle("shell",w);$("#phone").style.background=V.n=="intro"?`linear-gradient(180deg,rgba(6,9,20,.18) 0%,rgba(6,9,20,.34) 34%,rgba(6,9,20,.8) 66%,rgba(6,9,20,.92) 100%),url(${IMG.intro}) center top/cover no-repeat`:"";$("#bar").style.background=dk?"#000":"";$("#bar").style.color=w||dk?"#fff":"";hb.className=w?"wal":dk?"dark":"";hb.style.visibility="visible";hb.disabled=["intro","lock","pass","home","win","last"].includes(V.n);if(w)hb.style.background="none";else hb.style.background="";
- v.scrollTop=V.n=="thread"?(keep||V.k=="tess"&&S.live.length?v.scrollHeight:0):keep?y:0;save()}
+ v.scrollTop=V.n=="thread"?(keep||V.b?v.scrollHeight:0):keep?y:0;save()}
 function go(n,o={}){hush();S.code="";V=Object.assign({n},o);if(n=="pass"&&S.v!="lock")n=V.n="home";S.v=n=="pass"?"lock":["intro","lock","win","last"].includes(n)?n:"home";draw();remind()}
 let snd=null;
 function vplay(b){const k=b.dataset.vid,v=b.parentNode.querySelector("video"),c=b.parentNode.querySelector("p"),q=VID[k];
@@ -516,12 +530,12 @@ function charge(){const good=["deleted","toast"].filter(k=>A.ev.includes(k)).len
  const found=has("deleted")&&has("toast")&&(has("selfie")||has("fall")),m=A.why!="sale"?"The jury doesn’t believe that motive. ":"";
  go("wrong",{h:found?"Tess’s lawyer smiles.":"Key evidence is missing.",b:need?m:m+(found?`You’ve found everything you need, but picked the wrong three. ${good} of your 3 pieces held up in court.`:"You can’t prove it yet. Something important is still hidden on Lo’s phone. Keep looking.")})}
 /* ---------- input ---------- */
-function key(k){if(k=="⌫")S.code=S.code.slice(0,-1);else if(S.code.length<4)S.code+=k;V.err=0;draw(1);if(S.code.length==4){const c=S.code;setTimeout(()=>{S.code="";if(V.n=="pass"&&c=="1017"){go("home");tess("hi",90000)}else if(V.n=="secret"&&c=="0142"){add("plan");draw();tess("note",9000)}else{V.err=1;if(V.n=="pass")S.tl=(S.tl||0)+1;draw(1);const d=$(".dots");if(d)d.classList.add("shake")}},220)}}
+function key(k){if(k=="⌫")S.code=S.code.slice(0,-1);else if(S.code.length<4)S.code+=k;V.err=0;draw(1);if(S.code.length==4){const c=S.code;setTimeout(()=>{S.code="";if(V.n=="pass"&&c=="1017"){go("home");live("hi",90000);live("j1",210000)}else if(V.n=="secret"&&c=="0142"){add("plan");draw();live("j1",9000)}else{V.err=1;if(V.n=="pass")S.tl=(S.tl||0)+1;draw(1);const d=$(".dots");if(d)d.classList.add("shake")}},220)}}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||b.id=="ban")return;const d=b.dataset;
  if(d.key)return key(d.key);if(d.play)return play(d.play);if(d.vid)return vplay(b);
  if(d.who){A.who=d.who;return draw(1)}if(d.why){A.why=d.why;return draw(1)}
  if(d.ev){A.ev=A.ev.includes(d.ev)?A.ev.filter(x=>x!=d.ev):A.ev.length<3?[...A.ev,d.ev]:A.ev;return draw(1)}
- if(d.ask){const a=ASK.find(x=>x.id==d.ask);S.asked.push(a.id);S.live.push(["m",a.q]);V.wait=1;draw(1);const here=V;a.r.forEach((x,i)=>setTimeout(()=>{S.live.push(["t",x]);if(i==a.r.length-1)here.wait=0;if(V===here)draw(1);else{S.unread=1;save()}},1100*(i+1)));return}
+ if(d.ask){const a=ASK.find(x=>x.id==d.ask);S.asked.push(a.id);say(a.w,"m",a.q);V.wait=1;draw(1);const here=V;a.r.forEach((x,i)=>setTimeout(()=>{if(!S.asked.includes(a.id))return;say(a.w,"t",x);if(i==a.r.length-1)here.wait=0;if(V===here)draw(1);else{S.un[a.w]=1;save()}},1500*(i+1)));return}
  if(d.go){const v=$("#view"),q=V.n=="home"&&b.closest(".home")?b.getBoundingClientRect():0,o=v.getBoundingClientRect();v.classList.remove("open");go(d.go,{k:d.k,from:d.from});if(q){v.style.transformOrigin=(q.left+q.width/2-o.left)+"px "+(q.top+q.height/2-o.top)+"px";void v.offsetWidth;v.classList.add("open")}return}
  switch(d.act){
  case"start":S=fresh();S.start=Date.now();A={who:"",why:"",ev:[]};return go("lock");
@@ -534,7 +548,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  case"flip":V.f=!V.f;if(V.k=="selfie")S.flip=1;return draw();
  case"restore":return restore();case"hint":return hint();case"charge":return charge();
  case"copy":{const t=$("#res");t.focus();t.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>tip("Copied"),()=>tip("Select the text to copy it"));else tip(ok?"Copied":"Select the text to copy it");return}
- case"again":S=fresh();S.sent=[];S.got=[];A={who:"",why:"",ev:[]};return go("intro")}
+ case"again":S=fresh();A={who:"",why:"",ev:[]};return go("intro")}
 });
 /* swipe the bottom bar up to leave an app; a tap still works */
 (()=>{const hb=$("#hb"),v=$("#view"),ph=$("#phone");let y0=null,t0=0,dy=0,moved=false,busy=false;
@@ -547,10 +561,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  const end=e=>{if(y0==null)return;y0=null;if(!moved)return;const fast=dy/Math.max(1,performance.now()-t0)>.45;dy>80||fast&&dy>26||e.type=="pointercancel"&&dy>40?out():back()};
  hb.addEventListener("pointerup",end);hb.addEventListener("pointercancel",end);
  hb.addEventListener("click",e=>{if(moved||busy){moved=false;e.stopPropagation()}})})();
-function restore(){if($("#pw").value.trim().toLowerCase().replace(/\s/g,"")=="peach"){add("deleted");V.err=0;draw();tess("del",6000)}else{V.err=1;draw()}}
+function restore(){if($("#pw").value.trim().toLowerCase().replace(/\s/g,"")=="peach"){add("deleted");V.err=0;draw()}else{V.err=1;draw()}}
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="pw")return restore();if((V.n=="pass"||V.n=="secret"&&!has("plan"))&&/^[0-9]$/.test(e.key))key(e.key);if((V.n=="pass"||V.n=="secret")&&e.key=="Backspace")key("⌫")});
 setInterval(()=>{$("#tmr").textContent=S.start?fmt(secs()):""},500);
-S.sent.filter(k=>!S.got.includes(k)).forEach(k=>{S.sent=S.sent.filter(x=>x!=k);tess(k,8000)});
+Object.keys(S.due).filter(k=>!S.got.includes(k)).forEach(k=>{S.due[k]=Math.max(S.due[k],Date.now()+4000);arm(k)});
 go(S.v);
 </script>
 </body>
