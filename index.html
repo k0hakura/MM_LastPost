@@ -361,14 +361,14 @@ function add(k){if(k&&!has(k)){S.ev.push(k);if(k=="jonah"&&S.got.includes("j1"))
 /* ---------- live texts to the detective ---------- */
 if(S.live){if(S.live.length){S.lv={tess:S.live};S.got=["hi"];S.asked=(S.asked||[]).length?["a"]:[]}delete S.live;delete S.sent;delete S.unread;if(S.v=="home")S.due={j1:Date.now()+60000}}
 const LIVE={
- hi:{w:"tess",m:["Hi, this is Tess, Lo’s assistant. Are you the detective who has her phone?","Let me know if I can help."]},
+ hi:{w:"tess",m:["Hi, this is Tess, Lo’s assistant. They told me a detective has her phone now, so I’m guessing this is you.","Let me know if I can help."]},
  j1:{w:"jonah",m:["This is Jonah Reyes, Lo’s manager. I hear you have her phone.","There’s confidential business on there. I want it back today."]},
  j2:{w:"jonah",m:["You’ve been reading my messages with her.","That money thing isn’t what it looks like. Talk to me before you do anything."]}
 };
 /* g: only one question of a group can ever be sent */
 const ASK=[
- {id:"a",w:"tess",g:"t",q:"Yes. What happened last night?",r:["She posted at 11:52, so everyone thought she was fine. Then around 12:05 someone screamed.","I keep thinking I should have gone looking for her sooner."]},
- {id:"b",w:"tess",g:"t",q:"Yes. Where were you when it happened?",r:["In the living room with everyone else. I took the photo when they did the toast, and then we were all waiting for midnight.","I wish I could be more help."]},
+ {id:"a",w:"tess",g:"t",q:"You can. What happened last night?",r:["She posted at 11:52, so everyone thought she was fine. Then around 12:05 someone screamed.","I keep thinking I should have gone looking for her sooner."]},
+ {id:"b",w:"tess",g:"t",q:"You can. Where were you when it happened?",r:["In the living room with everyone else. I took the photo when they did the toast, and then we were all waiting for midnight.","I wish I could be more help."]},
  {id:"c",w:"jonah",g:"j",q:"It’s evidence now. You’ll get it back later.",r:["Evidence of what? She fell.","Stay out of the business files. They have nothing to do with this."]},
  {id:"d",w:"jonah",g:"j",q:"What kind of business?",r:["Contracts. Payments. Boring things.","Nothing you need to read."]},
  {id:"e",w:"jonah",after:"j",ok:()=>has("jonah"),q:"Where did the other $18,000 go?",r:["Agency fees.","Fine. I borrowed it. I was going to pay her back before Sunday.","That makes me a bad manager. It doesn’t make me a murderer."]},
